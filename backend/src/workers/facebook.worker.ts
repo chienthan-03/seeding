@@ -182,7 +182,19 @@ export class FacebookWorker extends BaseWorker {
       const post = posts.nth(i);
       try {
         const comment = await this.generateComment(config);
-        await this.postComment(post, comment);
+        let success = false;
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            await this.postComment(post, comment);
+            success = true;
+            break;
+          } catch (err) {
+            await this.randomDelay(2, 4);
+          }
+        }
+
+        if (!success) throw new Error('Comment failed after retry');
         commented++;
 
         await this.logAction(config.jobId, 'comment_posted', true, { comment });
@@ -216,17 +228,44 @@ export class FacebookWorker extends BaseWorker {
   }
 
   private async postComment(post: Locator, comment: string): Promise<void> {
-    const commentTrigger = post.locator('[aria-label*="Comment"]').first();
-    await commentTrigger.click({ timeout: 20000 });
+    const page = post.page();
+
+    await post.scrollIntoViewIfNeeded();
     await this.randomDelay(1, 2);
 
-    const editable = post.locator('[contenteditable="true"]').first();
-    await editable.waitFor({ state: 'visible', timeout: 15000 });
+    // 1. Click comment button (KHÔNG dùng text VN)
+    await post
+      .locator('[aria-label*="comment" i]')
+      .first()
+      .click()
+      .catch(() => {});
+
+    await this.randomDelay(1, 2);
+
+    // 2. Retry tìm input GLOBAL (quan trọng)
+    const editable = page.locator('[contenteditable="true"]').last();
+
+    let found = false;
+    for (let i = 0; i < 3; i++) {
+      try {
+        await editable.waitFor({ state: 'visible', timeout: 5000 });
+        found = true;
+        break;
+      } catch {
+        await this.humanLikeScroll(page);
+        await this.randomDelay(1, 2);
+      }
+    }
+
+    if (!found) throw new Error('Không tìm thấy ô nhập comment');
+
+    // 3. Type + submit
+    await editable.click();
     await this.humanLikeTypingLocator(editable, comment);
-    await this.randomDelay(1, 2);
 
-    const submitButton = post.locator('[aria-label*="Post"]').first();
-    await submitButton.click({ timeout: 15000 });
+    await this.randomDelay(1, 2);
+    await page.keyboard.press('Enter');
+
     await this.randomDelay(2, 3);
   }
 
@@ -260,7 +299,7 @@ export class FacebookWorker extends BaseWorker {
           Array.isArray(values) &&
           values.every((v) => typeof v === 'string')
         ) {
-          const choices = values as string[];
+          const choices = values;
           const value = choices[Math.floor(Math.random() * choices.length)];
           comment = comment.split(`{{${key}}}`).join(value);
         }

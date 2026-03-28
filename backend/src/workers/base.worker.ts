@@ -17,15 +17,23 @@ export abstract class BaseWorker {
 
   abstract run(account: unknown, config: unknown): Promise<WorkerResult>;
 
-  protected async randomDelay(minSeconds: number, maxSeconds: number): Promise<void> {
+  protected async randomDelay(
+    minSeconds: number,
+    maxSeconds: number,
+  ): Promise<void> {
     const min = Math.min(minSeconds, maxSeconds);
     const max = Math.max(minSeconds, maxSeconds);
     const delay =
-      Math.floor(Math.random() * (Math.floor(max) - Math.ceil(min) + 1)) + Math.ceil(min);
+      Math.floor(Math.random() * (Math.floor(max) - Math.ceil(min) + 1)) +
+      Math.ceil(min);
     await new Promise((resolve) => setTimeout(resolve, delay * 1000));
   }
 
-  protected async humanLikeTyping(page: Page, selector: string, text: string): Promise<void> {
+  protected async humanLikeTyping(
+    page: Page,
+    selector: string,
+    text: string,
+  ): Promise<void> {
     await page.click(selector);
     await this.randomDelay(0.5, 1.5);
     for (const char of text) {
@@ -33,7 +41,10 @@ export abstract class BaseWorker {
     }
   }
 
-  protected async humanLikeTypingLocator(locator: Locator, text: string): Promise<void> {
+  protected async humanLikeTypingLocator(
+    locator: Locator,
+    text: string,
+  ): Promise<void> {
     await locator.click();
     await this.randomDelay(0.5, 1.5);
     await locator.pressSequentially(text, {
@@ -95,7 +106,7 @@ export abstract class BaseWorker {
     const pageText = (await page.textContent('body')) ?? '';
     const lower = pageText.toLowerCase();
     const matched = banKeywords.find((keyword) => lower.includes(keyword));
-    
+
     if (matched) {
       console.warn(`[BaseWorker] Ban detected! Matched keyword: "${matched}"`);
       return true;
@@ -119,21 +130,34 @@ export abstract class BaseWorker {
 
     const pageText = (await page.textContent('body')) ?? '';
     const lower = pageText.toLowerCase();
-    
+
     // Check if the page is actually asking for a checkpoint, not just mentioning the word
-    const matched = checkpointKeywords.find((keyword) => lower.includes(keyword));
+    const matched = checkpointKeywords.find((keyword) =>
+      lower.includes(keyword),
+    );
     if (matched) {
       // Make sure we are not on the main feed where someone might just post these words
-      if (url === 'https://www.facebook.com/' || url === 'https://facebook.com/') {
+      if (
+        url === 'https://www.facebook.com/' ||
+        url === 'https://facebook.com/'
+      ) {
         // On home page, only consider it a checkpoint if the title suggests it
         // or if there are no typical home page elements
         const title = (await page.title()).toLowerCase();
-        if (title.includes('facebook') && !title.includes('security') && !title.includes('bảo mật')) {
-          console.log(`[BaseWorker] Ignored checkpoint keyword "${matched}" on home page`);
+        if (
+          title.includes('facebook') &&
+          !title.includes('security') &&
+          !title.includes('bảo mật')
+        ) {
+          console.log(
+            `[BaseWorker] Ignored checkpoint keyword "${matched}" on home page`,
+          );
           return false;
         }
       }
-      console.warn(`[BaseWorker] Checkpoint detected! Matched keyword: "${matched}"`);
+      console.warn(
+        `[BaseWorker] Checkpoint detected! Matched keyword: "${matched}"`,
+      );
       return true;
     }
 
