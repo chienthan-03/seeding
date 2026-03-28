@@ -52,26 +52,34 @@ export class DashboardService {
     };
   }
 
-  async getRecentActivity() {
-    const logs = await this.prisma.jobLog.findMany({
-      take: 20,
-      orderBy: { timestamp: 'desc' },
-      include: {
-        job: {
-          include: {
-            account: { select: { username: true, platform: true } },
+  async getRecentActivity(page = 1, pageSize = 10) {
+    const skip = (page - 1) * pageSize;
+    const [logs, totalCount] = await this.prisma.$transaction([
+      this.prisma.jobLog.findMany({
+        skip,
+        take: pageSize,
+        orderBy: { timestamp: 'desc' },
+        include: {
+          job: {
+            include: {
+              account: { select: { username: true, platform: true } },
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.jobLog.count(),
+    ]);
 
-    return logs.map((log) => ({
-      id: log.id,
-      action: log.action,
-      success: log.success,
-      username: log.job.account.username,
-      platform: log.job.account.platform,
-      timestamp: log.timestamp,
-    }));
+    return {
+      data: logs.map((log) => ({
+        id: log.id,
+        action: log.action,
+        success: log.success,
+        username: log.job.account.username,
+        platform: log.job.account.platform,
+        timestamp: log.timestamp,
+      })),
+      totalCount,
+    };
   }
 }

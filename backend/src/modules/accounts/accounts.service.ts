@@ -60,6 +60,14 @@ export class AccountsService {
     });
   }
 
+  async resume(id: string) {
+    await this.ensureExists(id);
+    return this.prisma.account.update({
+      where: { id },
+      data: { status: 'ACTIVE' },
+    });
+  }
+
   private async ensureExists(id: string) {
     const exists = await this.prisma.account.findUnique({
       where: { id },

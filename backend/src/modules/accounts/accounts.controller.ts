@@ -35,11 +35,13 @@ export class AccountsController {
     return this.accountsService.pause(id);
   }
 
+  @Patch(':id/resume')
+  resume(@Param('id') id: string) {
+    return this.accountsService.resume(id);
+  }
+
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() updateAccountDto: UpdateAccountDto,
-  ) {
+  update(@Param('id') id: string, @Body() updateAccountDto: UpdateAccountDto) {
     return this.accountsService.update(id, updateAccountDto);
   }
 

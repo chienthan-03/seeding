@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 
 @Controller('dashboard')
@@ -11,7 +11,13 @@ export class DashboardController {
   }
 
   @Get('recent')
-  getRecent() {
-    return this.dashboardService.getRecentActivity();
+  getRecent(
+    @Query('page') page: string = '1',
+    @Query('pageSize') pageSize: string = '10',
+  ) {
+    return this.dashboardService.getRecentActivity(
+      Number(page),
+      Number(pageSize),
+    );
   }
 }

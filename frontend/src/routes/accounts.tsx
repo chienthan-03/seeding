@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Pause, Trash2 } from 'lucide-react'
+import { Pause, Trash2, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,7 @@ const getStatusBadge = (status: AccountStatus) => (
 )
 
 function AccountsPage() {
-  const { accounts, isLoading, deleteAccount, pauseAccount, createAccountAsync, isCreating } =
+  const { accounts, isLoading, deleteAccount, pauseAccount, resumeAccount, createAccountAsync, isCreating } =
     useAccounts()
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -112,15 +112,29 @@ function AccountsPage() {
               </TableCell>
               <TableCell>
                 <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    aria-label={`Pause ${account.username}`}
-                    onClick={() => pauseAccount(account.id)}
-                  >
-                    <Pause className="h-4 w-4" aria-hidden />
-                  </Button>
+                  {account.status === 'ACTIVE' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Pause ${account.username}`}
+                      onClick={() => pauseAccount(account.id)}
+                    >
+                      <Pause className="h-4 w-4" aria-hidden />
+                    </Button>
+                  )}
+                  {account.status === 'PAUSED' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Resume ${account.username}`}
+                      onClick={() => resumeAccount(account.id)}
+                    >
+                      {/* You can use a Play icon here if available, else just text */}
+                      <Play />
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     size="sm"
